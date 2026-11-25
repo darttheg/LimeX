@@ -359,7 +359,7 @@ irr::scene::IAnimatedMeshSceneNode* RenderHelper::createEmptyMesh() {
 	return i_smgr->addAnimatedMeshSceneNode(nullptr, 0, -1,
 		   irr::core::vector3df(),
 		   irr::core::vector3df(),
-		   irr::core::vector3df(),
+		   irr::core::vector3df(1.f),
 		   true
 		);
 }
