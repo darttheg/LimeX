@@ -839,6 +839,11 @@ function Lime.Scene.createSphereMesh(radius, polyCount) end
 --- @return Mesh
 function Lime.Scene.createCylinderMesh(radius, length, polyCount, closed) end
 
+--- **This function cannot be run until window creation.** Returns a `Mesh` created with tangents.
+--- @param path string
+--- @return Mesh
+function Lime.Scene.createMeshWithTangents(path) end
+
 --- **This function cannot be run until window creation.** Returns a `Mesh` containing a plane. Parameter `repeatCount` controls how much an applied `Texture` will repeat within one tile.
 --- @param tileSize Vec2
 --- @param tileCount Vec2

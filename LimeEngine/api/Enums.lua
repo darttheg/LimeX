@@ -89,6 +89,7 @@ Lime.Enum.MaterialType = {
 Solid = 0,
 SolidMultiply = 1,
 Add = 12,
+NormalMap = 17,
 AlphaSoft = 13,
 AlphaHarsh = 14,
 VertexAlpha = 15,

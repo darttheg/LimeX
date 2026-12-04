@@ -125,6 +125,11 @@ void Module::Scene::bind(Application* app) {
 	// Returns Mesh
 	module.set_function("createCylinderMesh", &Module::Scene::Bind::CreateCylinderMesh);
 
+	// [+] Returns a `Mesh` created with tangents.
+	// Params string path
+	// Returns Mesh
+	module.set_function("createMeshWithTangents", &Module::Scene::Bind::CreateMeshWithTangents);
+
 	// [+] Returns a `Mesh` containing a plane. Parameter `repeatCount` controls how much an applied `Texture` will repeat within one tile.
 	// Params Vec2 tileSize, Vec2 tileCount
 	// Params Vec2 tileSize, Vec2 tileCount, Vec2 repeatCount
@@ -381,6 +386,10 @@ Mesh Module::Scene::Bind::CreatePlaneMesh(const Vec2& tileSize, const Vec2& tile
 
 Mesh Module::Scene::Bind::CreatePlaneMesh(const Vec2& tileSize, const Vec2& tileCount, const Vec2& texRepeat) {
 	return rh->createPlaneMesh(tileSize, tileCount, texRepeat);
+}
+
+Mesh Module::Scene::Bind::CreateMeshWithTangents(const std::string& path) {
+	return rh->createTangentMesh(path);
 }
 
 bool Module::Scene::Bind::PreloadMesh(const std::string path) {

@@ -53,6 +53,7 @@ namespace Module {
 			Mesh CreateCylinderMesh(float r, float l, int polyCount = 9, bool closed = true);
 			Mesh CreatePlaneMesh(const Vec2& tileSize, const Vec2& tileCount);
 			Mesh CreatePlaneMesh(const Vec2& tileSize, const Vec2& tileCount, const Vec2& texRepeat);
+			Mesh CreateMeshWithTangents(const std::string& path);
 
 			bool PreloadMesh(const std::string path);
 			bool PurgeMesh(const std::string path);

@@ -426,6 +426,35 @@ Mesh RenderHelper::createPlaneMesh(const Vec2& tileSize, const Vec2& tileCount, 
 	return o;
 }
 
+Mesh RenderHelper::createTangentMesh(const std::string& path) {
+	if (!guardRenderingCheck()) return Mesh();
+
+	if (!isValidFilePath(i_device, path)) {
+		d->Warn("Could not create Mesh from path " + path + ": file does not exist.");
+		return nullptr;
+	}
+
+	irr::scene::IAnimatedMesh* src = i_smgr->getMesh(path.c_str());
+	if (!src || src->getFrameCount() == 0) {
+		d->Warn("Could not load Mesh from path " + path + ": Mesh could not be created from file.");
+		return Mesh();
+	}
+
+	irr::scene::IMesh* tang = i_smgr->getMeshManipulator()->createMeshWithTangents(src->getMesh(0), false, false, false, true);
+	if (!tang) {
+		d->Warn("Could not load Mesh from path " + path + ": Mesh could not be created from file.");
+		return Mesh();
+	}
+
+	irr::scene::SAnimatedMesh* out = new irr::scene::SAnimatedMesh(tang);
+	tang->drop();
+	out->recalculateBoundingBox();
+
+	Mesh res(out);
+	out->drop();
+	return res;
+}
+
 #include "Objects/DebugRaycastNode.h"
 HitResult RenderHelper::fireRaycast(const Vec3& start, const Vec3& end, float life) {
 	if (!guardRenderingCheck()) return HitResult();
