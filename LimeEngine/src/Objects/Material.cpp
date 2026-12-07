@@ -49,12 +49,14 @@ void Material::setID(int v) {
 
 Vec2 Material::getTextureScroll(int layer) const {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	auto& m = material->getTextureMatrix(layer);
 	return Vec2(m[8], m[9]);
 }
 
 void Material::setTextureScroll(const Vec2& coords, int layer) {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	auto& m = material->getTextureMatrix(layer);
 	m.setTextureTranslate(coords.getX(), coords.getY());
 	material->setTextureMatrix(layer, m);
@@ -66,6 +68,7 @@ void Material::setTextureScroll(const Vec2& coords) {
 
 void Material::loadTexture(const Texture& img, int layer) {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	irr::video::ITexture* t = img.getTexture();
 	if (t) t->grab();
 	if (irr::video::ITexture* old = material->getTexture(layer)) old->drop();
@@ -78,17 +81,20 @@ void Material::loadTexture(const Texture& img) {
 
 void Material::clearTexture(int layer) {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	if (irr::video::ITexture* old = material->getTexture(layer)) old->drop();
 	material->setTexture(layer, nullptr);
 }
 
 Vec2 Material::getTextureUVWrapBehavior(int layer) const {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	return Vec2(material->TextureLayer[layer].TextureWrapU, material->TextureLayer[layer].TextureWrapV);
 }
 
 void Material::setTextureUVWrapBehavior(int u, int v, int layer) {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	material->TextureLayer[layer].TextureWrapU = u;
 	material->TextureLayer[layer].TextureWrapV = v;
 }
@@ -103,12 +109,14 @@ void Material::setTextureUVWrapBehavior(int u) {
 
 Vec2 Material::getTextureScale(int layer) const {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	auto& m = material->getTextureMatrix(layer);
 	return Vec2(m.getScale().X, m.getScale().Y);
 }
 
 void Material::setTextureScale(const Vec2& scale, int layer) {
 	if (layer < 0) layer = 0;
+	if (layer >= _IRR_MATERIAL_MAX_TEXTURES_) layer = _IRR_MATERIAL_MAX_TEXTURES_ - 1;
 	auto& m = material->getTextureMatrix(layer);
 	m.setTextureScale(scale.getX(), scale.getY());
 	material->setTextureMatrix(layer, m);
@@ -299,7 +307,7 @@ void Material::setEmissiveColor(const Vec4& rgba) {
 }
 
 void Object::MaterialBind::bind(lua_State* ls) {
-	// Object Material, An object used to hold material parameters for 3D objects. A Material has at most two layers, with `Lime.Enum.MaterialType` allowing for different combinations of said layers.
+	// Object Material, An object used to hold material parameters for 3D objects. A Material has at most four layers, with `Lime.Enum.MaterialType` allowing for different combinations of said layers.
 
 	// Constructor
 	// Constructor Texture img

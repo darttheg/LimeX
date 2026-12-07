@@ -74,8 +74,12 @@ void IrrShaderMaterial::OnSetConstants(irr::video::IMaterialRendererServices* se
 
 	const irr::f32 texLayer0 = 0;
 	const irr::f32 texLayer1 = 1;
+	const irr::f32 texLayer2 = 2;
+	const irr::f32 texLayer3 = 3;
 	services->setPixelShaderConstant("texture0", &texLayer0, 1);
 	services->setPixelShaderConstant("texture1", &texLayer1, 1);
+	services->setPixelShaderConstant("texture1", &texLayer2, 1);
+	services->setPixelShaderConstant("texture1", &texLayer3, 1);
 	services->setPixelShaderConstant("uTime", &t, 1);
 
 	irr::video::SColor fogColor;
