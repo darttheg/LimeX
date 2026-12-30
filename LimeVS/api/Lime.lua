@@ -839,6 +839,11 @@ function Lime.Scene.createSphereMesh(radius, polyCount) end
 --- @return Mesh
 function Lime.Scene.createCylinderMesh(radius, length, polyCount, closed) end
 
+--- **This function cannot be run until window creation.** Returns a `Mesh` created with tangents.
+--- @param path string
+--- @return Mesh
+function Lime.Scene.createMeshWithTangents(path) end
+
 --- **This function cannot be run until window creation.** Returns a `Mesh` containing a plane. Parameter `repeatCount` controls how much an applied `Texture` will repeat within one tile.
 --- @param tileSize Vec2
 --- @param tileCount Vec2
@@ -1735,7 +1740,7 @@ function Light:addMoveToAnimator(posA, posB, ms, loops, pingPong) end
 --- @param rot Vec3
 function Light:addRotateAnimator(rot) end
 
---- An object used to hold material parameters for 3D objects. A Material has at most two layers, with `Lime.Enum.MaterialType` allowing for different combinations of said layers.
+--- An object used to hold material parameters for 3D objects. A Material has at most four layers, with `Lime.Enum.MaterialType` allowing for different combinations of said layers.
 --- @class Material
 --- @field ID number An ID to identify this `Material` with, being useful for raycast hit results as those can contain a hit ID.
 --- @field type Lime.Enum.MaterialType Sets the type of this `Material`, determing how the layers interact with themselves and the world.
