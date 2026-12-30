@@ -86,6 +86,7 @@ LIME_ENUM(MaterialType,
     LIME_ENUM_VALUE(Solid, 0)
     LIME_ENUM_VALUE(SolidMultiply, 1)
     LIME_ENUM_VALUE(Add, 12)
+    LIME_ENUM_VALUE(NormalMap, 17)
     LIME_ENUM_VALUE(AlphaSoft, 13)
     LIME_ENUM_VALUE(AlphaHarsh, 14)
     LIME_ENUM_VALUE(VertexAlpha, 15)

@@ -13,3 +13,4 @@ npx --yes '@vscode/vsce' package --allow-missing-repository --out $vsix
 if ($LASTEXITCODE) { throw 'vsce failed' }
 
 if ($Install) { code --install-extension $vsix --force }
+if ($Install -and $LASTEXITCODE) { throw 'extension install failed' }

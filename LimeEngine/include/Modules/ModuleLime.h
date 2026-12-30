@@ -8,7 +8,7 @@ class Application;
 class Renderer;
 class Vec2;
 
-#define LIME_VERSION "beta-1.2"
+#define LIME_VERSION "beta-1.5"
 
 namespace Module {
 	namespace Lime {

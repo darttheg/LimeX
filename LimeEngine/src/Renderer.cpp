@@ -216,6 +216,17 @@ bool Renderer::Init() {
 			break;
 	}
 
+	if (!nullWin && !hwndIrr) {
+		EnumThreadWindows(GetCurrentThreadId(), [](HWND h, LPARAM out) -> BOOL {
+			wchar_t name[64]{};
+			GetClassNameW(h, name, 64);
+			if (wcscmp(name, L"CIrrDeviceWin32") != 0) return TRUE;
+			*reinterpret_cast<HWND*>(out) = h;
+			return FALSE;
+			},
+			reinterpret_cast<LPARAM>(&hwndIrr));
+	}
+
 	if (!nullWin && hwndIrr) {
 		ShowWindow(hwndIrr, SW_HIDE);
 

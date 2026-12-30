@@ -70,6 +70,8 @@ bool Window::Create() {
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+	const bool headless = cfg.driverType == 0;
+	glfwWindowHint(GLFW_VISIBLE, headless ? GLFW_FALSE : GLFW_TRUE);
 
 	windowSize.x = cfg.windowSize[0];
 	windowSize.y = cfg.windowSize[1];
@@ -162,7 +164,7 @@ bool Window::Create() {
 	preFullWinPos.x = x;
 	preFullWinPos.y = y;
 
-	glfwFocusWindow(glfwWindow);
+	if (!headless) glfwFocusWindow(glfwWindow);
 
 	glfwMakeContextCurrent(glfwWindow);
 
@@ -195,6 +197,7 @@ void Window::EndFrame() {
 
 void Window::Focus() {
 	if (!glfwWindow) return;
+	if (a->GetConfig().driverType == 0) return;
 	glfwRestoreWindow(glfwWindow);
 	glfwShowWindow(glfwWindow);
 	glfwFocusWindow(glfwWindow);

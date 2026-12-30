@@ -38,6 +38,7 @@ struct WindowConfig {
 	bool scaleRenderToWindow = true;
 	bool keepAspectRatio = false;
 	bool stencil = false;
+	bool headless = false;
 };
 
 class Application {

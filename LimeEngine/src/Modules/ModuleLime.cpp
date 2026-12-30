@@ -261,6 +261,7 @@ bool Module::Lime::Bind::SetInitConfig(int driverType, const Vec2& windowSize, c
 	WindowConfig cfg = a->GetConfig();
 
 	cfg.driverType = driverType;
+	cfg.headless = driverType == 0;
 	cfg.windowSize = std::vector<int>{ (int)windowSize.getX(), (int)windowSize.getY() };
 	cfg.renderSize = std::vector<int>{ (int)renderSize.getX(), (int)renderSize.getY() };
 	cfg.stencil = false; // Temporarily

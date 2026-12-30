@@ -184,12 +184,14 @@ void DebugConsole::PostError(const char* msg, bool close, bool loc) {
 
     if (close) {
 #ifdef _WIN32
-        std::string src = std::string("Lime encountered an error:\n" + std::string(msg)).c_str();
-        if (loc) src += "\n" + app->GetLuaLocation();
+        if (!app || !app->GetConfig().headless) {
+            std::string src = std::string("Lime encountered an error:\n" + std::string(msg)).c_str();
+            if (loc) src += "\n" + app->GetLuaLocation();
 
-        std::wstring wStr = std::wstring(src.begin(), src.end());
-        const wchar_t* wCharStr = wStr.c_str();
-        MessageBox(nullptr, wStr.c_str(), TEXT("Lime Error"), MB_ICONEXCLAMATION);
+            std::wstring wStr = std::wstring(src.begin(), src.end());
+            const wchar_t* wCharStr = wStr.c_str();
+            MessageBox(nullptr, wStr.c_str(), TEXT("Lime Error"), MB_ICONEXCLAMATION);
+        }
 #endif
 
         if (app) app->Stop();
@@ -233,4 +235,5 @@ void DebugConsole::WriteOutputLog() {
         outLog << line.content << "\n";
 
     outLog.close();
+    writeOutput = false;
 }

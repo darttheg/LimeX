@@ -125,7 +125,7 @@ bool Application::RunEntry() {
 	auto it = modules.find(entryModuleName);
 	if (it == modules.end()) {
 		console->PostError("Could not find entry module " + entryModuleName, true, false);
-		displayMessage("Lime Init Error", "Could not find entry module " + entryModuleName, 1);
+		if (!windowCfg.headless) displayMessage("Lime Init Error", "Could not find entry module " + entryModuleName, 1);
 		return false;
 	}
 
@@ -135,7 +135,7 @@ bool Application::RunEntry() {
 	if (!chunk.valid()) {
 		sol::error err = chunk;
 		console->PostError("Lua load error:\n" + std::string(err.what()), true, false);
-		displayMessage("Lime Init Error", "Lua load error:\n" + std::string(err.what()), 1);
+		if (!windowCfg.headless) displayMessage("Lime Init Error", "Lua load error:\n" + std::string(err.what()), 1);
 		return false;
 	}
 
@@ -143,7 +143,7 @@ bool Application::RunEntry() {
 	if (!result.valid()) {
 		sol::error err = result;
 		console->PostError("Lua entry run error:\n" + std::string(err.what()), true);
-		displayMessage("Lime Init Error", "Lua entry run error:\n" + std::string(err.what()), 1);
+		if (!windowCfg.headless) displayMessage("Lime Init Error", "Lua entry run error:\n" + std::string(err.what()), 1);
 		return false;
 	}
 
