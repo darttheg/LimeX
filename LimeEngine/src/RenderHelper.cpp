@@ -478,44 +478,50 @@ HitResult RenderHelper::fireRaycast(const Vec3& start, const Vec3& end, bool inc
 		out.endPos = Vec3(hitPosition.X, hitPosition.Y, hitPosition.Z);
 		irr::core::vector3df n = hitTriangle.getNormal().normalize();
 		out.normal = Vec3(n.X, n.Y, n.Z);
-		if (!includeMaterial) {
-			out.matID = -1;
-		} else {
-			if (pickedNode->getMaterialCount() <= 1)
-				out.matID = pickedNode->getMaterial(0).ID;
-			else {
-				irr::scene::ITriangleSelector* sel = pickedNode->getTriangleSelector();
-				irr::scene::IAnimatedMeshSceneNode* anode = static_cast<irr::scene::IAnimatedMeshSceneNode*>(pickedNode);
-				if (sel && anode) {
-					irr::core::aabbox3df area(
-						hitPosition - irr::core::vector3df(0.01f, 0.01f, 0.01f),
-						hitPosition + irr::core::vector3df(0.01f, 0.01f, 0.01f)
-					);
 
-					irr::scene::IMesh* m = anode->getMesh()->getMesh(0);
+		if (pickedNode->getMaterialCount() <= 1)
+			out.matID = pickedNode->getMaterial(0).ID;
+		else if (includeMaterial && pickedNode->getTriangleSelector()) {
+			auto* node = static_cast<irr::scene::IAnimatedMeshSceneNode*>(pickedNode);
+			irr::scene::IMesh* m = node->getMesh();
 
-					for (u32 b = 0; b < m->getMeshBufferCount(); ++b) {
-						irr::scene::IMeshBuffer* buf = m->getMeshBuffer(b);
-						irr::video::S3DVertex* v = (irr::video::S3DVertex*)buf->getVertices();
-						u16* ind = buf->getIndices();
+			const irr::core::matrix4& toWorld = pickedNode->getAbsoluteTransformation();
+			irr::core::matrix4 toLocal;
 
-						for (u32 i = 0; i < buf->getIndexCount(); i += 3) {
-							irr::core::triangle3df tri(
-								v[ind[i]].Pos,
-								v[ind[i + 1]].Pos,
-								v[ind[i + 2]].Pos
-							);
+			if (m && toWorld.getInverse(toLocal)) {
+				irr::core::vector3df localHit = hitPosition;
+				toLocal.transformVect(localHit);
 
-							if (!tri.isTotalOutsideBox(area)) continue;
-							if (tri == hitTriangle) {
-								out.matID = pickedNode->getMaterial(b).ID;
-								goto found;
-							}
+				const irr::core::vector3df pad(0.01f);
+				const irr::core::aabbox3df area(localHit - pad, localHit + pad);
+
+				for (u32 b = 0; b < m->getMeshBufferCount(); ++b) {
+					irr::scene::IMeshBuffer* buf = m->getMeshBuffer(b);
+					if (buf->getIndexType() != irr::video::EIT_16BIT) continue;
+
+					const u16* ind = buf->getIndices();
+					for (u32 i = 0; i + 2 < buf->getIndexCount(); i += 3) {
+						irr::core::triangle3df tri(
+							buf->getPosition(ind[i]),
+							buf->getPosition(ind[i + 1]),
+							buf->getPosition(ind[i + 2])
+						);
+
+						if (tri.isTotalOutsideBox(area)) continue;
+
+						toWorld.transformVect(tri.pointA);
+						toWorld.transformVect(tri.pointB);
+						toWorld.transformVect(tri.pointC);
+
+						if (tri == hitTriangle) {
+							out.matID = pickedNode->getMaterial(b).ID;
+							goto found;
 						}
 					}
-				found:;
 				}
 			}
+
+		found:;
 		}
 	}
 	
@@ -531,7 +537,7 @@ HitResult RenderHelper::fireRaycast(const Vec3& start, const Vec3& end, bool inc
 	return out;
 }
 
-HitResult RenderHelper::fireScreenRaycast(const Vec2& start, float len, float life) {
+HitResult RenderHelper::fireScreenRaycast(const Vec2& start, float len, bool includeMaterial, float life) {
 	if (!guardRenderingCheck()) return HitResult();
 	irr::scene::ICameraSceneNode* c = i_smgr->getActiveCamera();
 	if (!c) return HitResult();
@@ -562,7 +568,7 @@ HitResult RenderHelper::fireScreenRaycast(const Vec2& start, float len, float li
 	Vec3 startPos(ray.start.X, ray.start.Y, ray.start.Z);
 	Vec3 endPos(ray.start.X + dir.X * len, ray.start.Y + dir.Y * len, ray.start.Z + dir.Z * len);
 
-	return fireRaycast(startPos, endPos, false, life);
+	return fireRaycast(startPos, endPos, includeMaterial, life);
 }
 
 #include <map>
