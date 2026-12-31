@@ -52,6 +52,9 @@ public:
 	bool getLighting() const;
 	void setLighting(bool on = true);
 
+	bool getNormalizeNormals() const;
+	void setNormalizeNormals(bool normalize);
+
 	bool getBFCulling() const;
 	void setBFCulling(bool on);
 

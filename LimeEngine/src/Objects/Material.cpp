@@ -151,6 +151,14 @@ void Material::setLighting(bool on) {
 	material->Lighting = on;
 }
 
+bool Material::getNormalizeNormals() const {
+	return material->NormalizeNormals;
+}
+
+void Material::setNormalizeNormals(bool normalize) {
+	material->NormalizeNormals = normalize;
+}
+
 bool Material::getBFCulling() const {
 	return material->BackfaceCulling;
 }
@@ -328,6 +336,8 @@ void Object::MaterialBind::bind(lua_State* ls) {
 		"fog", sol::property(&Material::getFog, &Material::setFog),
 		// Field boolean lighting, Enables lighting for this `Material`.
 		"lighting", sol::property(&Material::getLighting, &Material::setLighting),
+		// Field boolean normalizeNormals, Corrects lighting on scaled objects with this `Material`.
+		"normalizeNormals", sol::property(&Material::getNormalizeNormals, &Material::setNormalizeNormals),
 		// Field boolean backfaceCulling, Change backface culling behavior for this `Material`.
 		"backfaceCulling", sol::property(&Material::getBFCulling, &Material::setBFCulling),
 		// Field boolean frontfaceCulling, Change frontface culling behavior for this `Material`.
