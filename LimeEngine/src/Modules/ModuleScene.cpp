@@ -221,7 +221,7 @@ void Module::Scene::bind(Application* app) {
 	module.set_function("setDepthPass", &Module::Scene::Bind::SetDepthPass);
 
 	// [+] Fires a raycast out into the scene from `startPos` to `endPos`. Only objects with collision enabled will be tested.
-	// Params Vec3 startPos, Vec3 endPos, number? rayLifeMs
+	// Params Vec3 startPos, Vec3 endPos, boolean? includeMaterial, number? rayLifeMs
 	// Returns HitResult
 	module.set_function("fireRaycast", &Module::Scene::Bind::FireRaycast);
 
@@ -334,8 +334,8 @@ Vec2 Module::Scene::Bind::ConvertToScreenSpace(const Vec3& pos) {
 }
 
 #include "Objects/HitResult.h"
-sol::table Module::Scene::Bind::FireRaycast(const Vec3& start, const Vec3& end, float life) {
-	HitResult hit = rh->fireRaycast(start, end, life);
+sol::table Module::Scene::Bind::FireRaycast(const Vec3& start, const Vec3& end, bool includeMaterial, float life) {
+	HitResult hit = rh->fireRaycast(start, end, includeMaterial, life);
 
 	sol::state& lua = a->GetLuaState();
 	sol::table out = lua.create_table();

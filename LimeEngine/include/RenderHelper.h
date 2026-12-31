@@ -100,7 +100,7 @@ public:
 	Mesh createCylinderMesh(float r, float l, int polyCount, bool closed = true);
 	Mesh createPlaneMesh(const Vec2& tileSize, const Vec2& tileCount, const Vec2& texRepeat);
 	Mesh createTangentMesh(const std::string& path);
-	HitResult fireRaycast(const Vec3& start, const Vec3& end, float life);
+	HitResult fireRaycast(const Vec3& start, const Vec3& end, bool includeMaterial, float life);
 	HitResult fireScreenRaycast(const Vec2& start, float len, float life);
 	bool combineChildMeshes(irr::scene::IAnimatedMeshSceneNode* node);
 
