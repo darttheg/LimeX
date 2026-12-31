@@ -66,25 +66,24 @@ void Light::setType(int type) {
 Vec4 Light::getDiffuseColor() const {
 	if (!light) return Vec4();
 	// irr::video::SColorf c = light->getLightData().DiffuseColor;
-	return Vec4((int)diffuse.x * 255, (int)diffuse.y * 255, (int)diffuse.z * 255, (int)diffuse.w * 255);
+	return Vec4(diffuse.x * 255, diffuse.y * 255, diffuse.z * 255, diffuse.w * 255);
 }
 
 void Light::setDiffuseColor(const Vec4& c) {
 	if (!light) return;
-	irr::video::SColorf ca = irr::video::SColorf(c.getX() / 255.0 * intensity, c.getY() / 255.0 * intensity, c.getZ() / 255.0 * intensity, c.getW() / 255.0 * intensity);
-	diffuse = { ca.getRed(), ca.getGreen(), ca.getBlue(), ca.getAlpha() };
-	light->getLightData().DiffuseColor = ca;
+	diffuse = { c.getX() / 255.f, c.getY() / 255.f, c.getZ() / 255.f, c.getW() / 255.f };
+	updateDiffuseColor();
 }
 
 Vec4 Light::getAmbientColor() const {
 	if (!light) return Vec4();
 	irr::video::SColorf c = light->getLightData().AmbientColor;
-	return Vec4((int)c.getRed() * 255, (int)c.getGreen() * 255, (int)c.getBlue() * 255, (int)c.getAlpha() * 255);
+	return Vec4(c.getRed() * 255, c.getGreen() * 255, c.getBlue() * 255, c.getAlpha() * 255);
 }
 
 void Light::setAmbientColor(const Vec4& c) {
 	if (!light) return;
-	irr::video::SColorf ca = irr::video::SColorf(c.getW() / 255.0, c.getX() / 255.0, c.getY() / 255.0, c.getZ() / 255.0);
+	irr::video::SColorf ca = irr::video::SColorf(c.getX() / 255.0, c.getY() / 255.0, c.getZ() / 255.0, c.getW() / 255.0);
 	light->getLightData().AmbientColor = ca;
 	if (dAxis) dAxis->setPointerColor(light->getLightData().DiffuseColor);
 }
@@ -92,12 +91,12 @@ void Light::setAmbientColor(const Vec4& c) {
 Vec4 Light::getSpecularColor() const {
 	if (!light) return Vec4();
 	irr::video::SColorf c = light->getLightData().SpecularColor;
-	return Vec4((int)c.getRed() * 255, (int)c.getGreen() * 255, (int)c.getBlue() * 255, (int)c.getAlpha() * 255);
+	return Vec4(c.getRed() * 255, c.getGreen() * 255, c.getBlue() * 255, c.getAlpha() * 255);
 }
 
 void Light::setSpecularColor(const Vec4& c) {
 	if (!light) return;
-	irr::video::SColorf ca = irr::video::SColorf(c.getW() / 255.0, c.getX() / 255.0, c.getY() / 255.0, c.getZ() / 255.0);
+	irr::video::SColorf ca = irr::video::SColorf(c.getX() / 255.0, c.getY() / 255.0, c.getZ() / 255.0, c.getW() / 255.0);
 	light->getLightData().SpecularColor = ca;
 }
 
