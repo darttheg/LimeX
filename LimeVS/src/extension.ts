@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs";
-import { spawn, exec } from "child_process";
+import { spawn, exec, execFile } from "child_process";
 
 function getApiPath(context: vscode.ExtensionContext): string {
   return path.join(context.extensionPath, "api").replace(/\\/g, "/");
@@ -26,32 +26,15 @@ async function injectLuaLibrary(context: vscode.ExtensionContext, workspaceFolde
   }
 }
 
-function launchApp(workspaceFolder: string): void {
-  spawn("cmd.exe", ["/c", "start", "", "app.exe"], {
-    cwd: workspaceFolder,
-    windowsVerbatimArguments: true,
-  });
+function launchApp(context: vscode.ExtensionContext, workspaceFolder: string): void {
+	const player = path.join(context.extensionPath, "cmd", "LimePlayer.exe");
+	spawn("cmd.exe", ["/c", "start" ,'""', `"${player}"`, "--project", `"${workspaceFolder}"`], {
+		cwd: workspaceFolder,
+		windowsVerbatimArguments: true,
+	});
 }
 
 const terminals: Map<string, vscode.Terminal> = new Map();
-
-function runBat(context: vscode.ExtensionContext, bat: string, name: string): void {
-  const batPath = path.join(context.extensionPath, "cmd", bat);
-  const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "";
-
-  const existing = terminals.get(name);
-  if (existing && !existing.exitStatus) existing.dispose();
-
-  const terminal = vscode.window.createTerminal({
-    name,
-    cwd: workspaceFolder,
-    shellPath: "cmd.exe",
-  });
-
-  terminals.set(name, terminal);
-  terminal.show(true);
-  terminal.sendText(`call "${batPath}" "${workspaceFolder}"`, true);
-}
 
 function loadIgnoreList(workspaceFolder: string): Set<string> {
   const entries = new Set<string>([
@@ -97,22 +80,31 @@ function isIgnored(fileName: string, ignoreList: Set<string>): boolean {
   return false;
 }
 
-function copyRecursive(src: string, dest: string, ignoreList: Set<string>): void {
-  const entries = fs.readdirSync(src, { withFileTypes: true });
+function syncFolder(src: string, dest: string, ignoreList: Set<string>, root = true): void {
+	fs.mkdirSync(dest, { recursive: true });
+	const keep = new Set<string>(root ? ["app.exe"] : []);
 
-  for (const entry of entries) {
-    if (isIgnored(entry.name, ignoreList)) continue;
+	for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+		if (isIgnored(entry.name, ignoreList)) continue;
+		if (root && entry.name == "app.exe") continue;
+		keep.add(entry.name);
 
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
+		const from = path.join(src, entry.name);
+		const to = path.join(dest, entry.name);
+		if (entry.isDirectory()) {
+			syncFolder(from, to, ignoreList, false);
+			continue;
+		}
+		
+		const a = fs.statSync(from);
+		const b = fs.existsSync(to) ? fs.statSync(to) : undefined;
+		if (!b || a.size !== b.size || a.mtimeMs !== b.mtimeMs) fs.copyFileSync(from, to);
+	}
 
-    if (entry.isDirectory()) {
-      fs.mkdirSync(destPath, { recursive: true });
-      copyRecursive(srcPath, destPath, ignoreList);
-    } else {
-      fs.copyFileSync(srcPath, destPath);
-    }
-  }
+	for (const name of fs.readdirSync(dest)) {
+		if (!keep.has(name))
+			fs.rmSync(path.join(dest, name), { recursive: true, force: true });
+	}
 }
 
 function copyTemplate(src: string, dest: string): void {
@@ -129,16 +121,18 @@ function copyTemplate(src: string, dest: string): void {
   }
 }
 
-async function packageProject(workspaceFolder: string): Promise<void> {
-  const binFolder = path.join(workspaceFolder, "bin");
-  const ignoreList = loadIgnoreList(workspaceFolder);
+async function packageProject(context: vscode.ExtensionContext, workspaceFolder: string): Promise<void> {
+	const binFolder = path.join(workspaceFolder, "bin");
+	const builder = path.join(context.extensionPath, "cmd", "LimeBuilder.exe");
+	
+	await new Promise<void>((resolve, reject) => {
+		execFile(builder, [workspaceFolder, binFolder], (err) =>
+			err ? reject(new Error("build failed, see build.log")): resolve()
+		);
+	});
 
-  if (fs.existsSync(binFolder)) fs.rmSync(binFolder, { recursive: true, force: true });
-  fs.mkdirSync(binFolder);
-
-  copyRecursive(workspaceFolder, binFolder, ignoreList);
-
-  vscode.window.showInformationMessage("Lime: Application packaged to bin/");
+	syncFolder(workspaceFolder, binFolder, loadIgnoreList(workspaceFolder));
+	vscode.window.showInformationMessage("Lime: Application packaged to bin/");
 }
 
 async function createNewProject(context: vscode.ExtensionContext): Promise<void> {
@@ -390,25 +384,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (terminal === closed) terminals.delete(key);
       }
     }),
-    vscode.commands.registerCommand("lime.build", async () => {
-      if (getPlatform(context) === "android") {
-        runAndroid(context, "Lime: Build", "");
-        return;
-      }
-      const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-      if (workspaceFolder) await checkDlls(context, workspaceFolder);
-      runBat(context, "build.bat", "Lime: Build");
-    }),
-    vscode.commands.registerCommand("lime.run", async () => {
+      vscode.commands.registerCommand("lime.run", async () => {
       if (getPlatform(context) === "android") {
         const device = await pickAndroidDevice();
-        if (device) runAndroid(context, "Lime: Run", `-RunOnly -Device '${device}'`);
+        if (device) runAndroid(context, "Lime: Run", `-Run -Device '${device}'`);
         return;
       }
       const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "";
       if (workspaceFolder) await checkDlls(context, workspaceFolder);
       try {
-        launchApp(workspaceFolder);
+        launchApp(context, workspaceFolder);
       } catch (e) {
         vscode.window.showErrorMessage("Lime: Run failed.");
       }
@@ -424,7 +409,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.window.showWarningMessage("Lime: Open a folder to package a project.");
         return;
       }
-      packageProject(workspaceFolder).catch((err) =>
+      packageProject(context, workspaceFolder).catch((err) =>
         vscode.window.showErrorMessage(`Lime: Packaging failed: ${err}`)
       );
     }),

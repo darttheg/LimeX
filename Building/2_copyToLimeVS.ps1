@@ -22,7 +22,8 @@ $files = @(
 	# Your own IrrLime build, not the one that shipped with the repo
 	@("$Deps\irrlicht-1.8.5\bin\Win64-VisualStudio\Irrlicht.dll", "$Out\template\lib"),
 	@("$vcpkg\libssl-3-x64.dll", "$Out\template\lib"),
-	@("$vcpkg\libcrypto-3-x64.dll", "$Out\template\lib")
+	@("$vcpkg\libcrypto-3-x64.dll", "$Out\template\lib"),
+	@("$Root\LimePlayer\x64\Release\LimePlayer.exe", "$Out\cmd")
 )
 
 if (Test-Path "$Android\bin\classes.dex") {

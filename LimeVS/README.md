@@ -12,20 +12,18 @@ To run your Lime application, it must be successfully built. Every Lime project 
 - A main.lua entry point
 - Required .dlls (*LimeEngine.dll...*)
 
-Running **Lime: Build** will build your project, with output detailing the build process. 
+Running **Lime: Run** will run your project, without embedding any Lua code. 
 
 ## Shipping
 Shipping your Lime application is as simple as this:
 - Add extensions or specific files/directories to the .ignore file in your project root.
-- Run **Lime:: Package Project** after building your finalized application. It will create a new directory, ./bin, and copy files (filtered with .ignore) there.
+- Run **Lime:: Package Project**. It will create a new directory, ./bin, and copy files (filtered with .ignore) there.
 - Zip ./bin and release!
 
 ## Help
 
 | Command | Action |
 | ----- | ----- |
-| **Lime: Build** | Builds your project. |
 | **Lime: Run** | Runs your project. |
-| **Lime: Build and Run** | Builds and runs your project. |
-| **Lime: Package Project** | Packages your built application. See `Shipping`. |
+| **Lime: Package Project** | Packages your application into ./bin. See `Shipping`. |
 | **Lime: Create New Project** | Creates a new project. |

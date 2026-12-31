@@ -7,6 +7,7 @@
 #include <regex>
 #include <cstdint>
 #include <Windows.h>
+#include <sstream>
 
 #include "builder.h"
 #include "BuildOutput.h"
@@ -335,18 +336,7 @@ bool LoadEmbeddedPlayer(std::vector<char>& out) {
 	return true;
 }
 
-void EmbedPackage(const std::string& exePath, const std::string& pkgPath) {
-	std::ifstream pkg(pkgPath, std::ios::binary | std::ios::ate);
-	if (!pkg.is_open())
-		throw std::runtime_error("Failed to open package: " + pkgPath);
-
-	std::streamoff pkgSize = pkg.tellg();
-	pkg.seekg(0, std::ios::beg);
-
-	std::vector<char> pkgData((size_t)pkgSize);
-	if (!pkg.read(pkgData.data(), pkgSize))
-		throw std::runtime_error("Failed to read package: " + pkgPath);
-
+void EmbedPackage(const std::string& exePath, const std::string& pkgData) {
 	std::fstream exe(exePath, std::ios::binary | std::ios::in | std::ios::out | std::ios::ate);
 	if (!exe.is_open())
 		throw std::runtime_error("Failed to open LimePlayer exe: " + exePath);
@@ -360,7 +350,6 @@ void EmbedPackage(const std::string& exePath, const std::string& pkgPath) {
 	const char magic[8] = { 'L', 'I', 'M', 'E', 'P', 'K', 'G', '\0' };
 
 	std::memcpy(foot.magic, magic, 8);
-
 	exe.write(reinterpret_cast<const char*>(&foot), sizeof(foot));
 	exe.close();
 }
@@ -379,6 +368,9 @@ BuildResult BuildPackage(const std::string& pDir, const std::string& oDir, bool 
 			continue;
 
 		if (entry.path().extension() != ".lua")
+			continue;
+
+		if (*fs::relative(entry.path(), src).begin() == "bin")
 			continue;
 
 		LuaModule m;
@@ -439,10 +431,7 @@ BuildResult BuildPackage(const std::string& pDir, const std::string& oDir, bool 
 	BuildOutput::Step("Writing package");
 	fs::create_directories(oDir);
 	fs::path outPkg = fs::path(oDir) / "app.limepkg";
-	std::ofstream f(outPkg, std::ios::binary);
-
-	if (!f.is_open())
-		throw std::runtime_error("Could not write output Lime package.");
+	std::ostringstream f(std::ios::binary);
 
 	uint32_t entryLen = (uint32_t)mainFull.size();
 	f.write((char*)&entryLen, sizeof(entryLen));
@@ -461,9 +450,14 @@ BuildResult BuildPackage(const std::string& pDir, const std::string& oDir, bool 
 		f.write((char*)&bcLen, sizeof(bcLen));
 		f.write(m.bytecode.data(), bcLen);
 	}
-	f.close();
-
+	
+	std::string pkgData = f.str();
 	if (packageOnly) {
+		std::ofstream file(outPkg, std::ios::binary);
+		if (!file.write(pkgData.data(), pkgData.size()))
+			throw std::runtime_error("Could not write output Lime package.");
+		file.close();
+
 		BuildOutput::Log("Created Lime package at " + outPkg.string());
 		result.output = outPkg.string();
 		return result;
@@ -496,12 +490,7 @@ BuildResult BuildPackage(const std::string& pDir, const std::string& oDir, bool 
 	}
 #endif
 
-	EmbedPackage(finalExe, outPkg.string());
-
-	std::error_code ec;
-	fs::remove(outPkg, ec);
-	if (ec)
-		BuildOutput::Warn("Failed to remove limepkg: " + ec.message());
+	EmbedPackage(finalExe, pkgData);
 
 	BuildOutput::Log("Created application at " + finalExe);
 	result.output = finalExe;

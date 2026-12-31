@@ -19,11 +19,6 @@
   "contributes": {
     "commands": [
       {
-        "command": "lime.build",
-        "title": "Lime: Build",
-        "icon": "$(tools)"
-      },
-      {
         "command": "lime.run",
         "title": "Lime: Run",
         "icon": "$(play)"
@@ -56,16 +51,12 @@
     "menus": {
       "editor/title": [
         {
-          "command": "lime.build",
+          "command": "lime.run",
           "group": "navigation@1"
         },
         {
-          "command": "lime.run",
-          "group": "navigation@2"
-        },
-        {
           "command": "lime.package",
-          "group": "navigation@3"
+          "group": "navigation@2"
         }
       ]
     },

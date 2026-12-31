@@ -3,6 +3,11 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <cstdint>
+#include <cstring>
+#include <algorithm>
+#include <filesystem>
+namespace fs = std::filesystem;
 
 typedef void* (*FUNC_Lime_Create)();
 typedef int (*FUNC_Lime_Run)(void* handle, int argc, const char** argv, const void* data, size_t size);
@@ -42,11 +47,70 @@ static bool LoadPkg(std::vector<char>& outData) {
 	return true;
 }
 
+static void writeStr(std::vector<char>& out, const std::string& s) {
+	uint32_t len = (uint32_t)s.size();
+	const char* p = (const char*)&len;
+	out.insert(out.end(), p, p + sizeof(len));
+	out.insert(out.end(), s.begin(), s.end());
+}
+
+static bool LoadProject(const fs::path& root, std::vector<char>& outData) {
+	std::string entryName = "";
+	std::vector<char> body;
+	uint32_t count = 0;
+
+	for (auto it = fs::recursive_directory_iterator(root); it != fs::recursive_directory_iterator(); ++it) {
+		if (it->is_directory()) {
+			std::string dirName = it->path().filename().string();
+			if (dirName == ".git" || (it.depth() == 0 && dirName == "bin"))
+				it.disable_recursion_pending();
+			continue;
+		}
+		if (it->path().extension() != ".lua") continue;
+
+		std::ifstream f(it->path(), std::ios::binary);
+		std::string code((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+		if (code.empty()) continue;
+		if (code.substr(0, code.find('\n')).find("---@ignore") != std::string::npos) continue;
+
+		std::string name = fs::relative(it->path(), root).generic_string();
+		name.erase(name.size() - 4);
+		std::replace(name.begin(), name.end(), '/', '.');
+
+		if (it->path().filename() == "main.lua") entryName = name;
+		writeStr(body, name);
+		writeStr(body, code);
+		count++;
+	}
+
+	if (entryName.empty()) return false;
+
+	outData.clear();
+	writeStr(outData, entryName);
+	const char* p = (const char*)&count;
+	outData.insert(outData.end(), p, p + sizeof(count));
+	outData.insert(outData.end(), body.begin(), body.end());
+	return true;
+}
+
 int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nShowCmd) {
 	char exePath[MAX_PATH];
 	GetModuleFileNameA(nullptr, exePath, MAX_PATH);
 	std::string dir(exePath);
 	dir = dir.substr(0, dir.find_last_of("\\/"));
+
+	// Embedded package is used (if embedded, packaged) otherwise read lua files (dev)
+	std::vector<char> pkg;
+	bool embedded = LoadPkg(pkg);
+	bool dev = !embedded && __argc >= 3 && strcmp(__argv[1], "--project") == 0;
+	if (dev) {
+		dir = __argv[2];
+
+		// dlls
+		std::vector<char> oldPath(32768);
+		GetEnvironmentVariableA("PATH", oldPath.data(), (DWORD)oldPath.size());
+		SetEnvironmentVariableA("PATH", (dir + ";" + oldPath.data()).c_str());
+	}
 
 	SetCurrentDirectoryA(dir.c_str());
 
@@ -69,10 +133,19 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 		return 1;
 	}
 
-	// Load package from memory
-	std::vector<char> pkg;
-	if (!LoadPkg(pkg)) {
-		MessageBoxA(NULL, "Embedded Lime package not found or invalid", "LimePlayer", MB_ICONERROR);
+	//
+	if (dev) {
+		try {
+			if (!LoadProject(dir, pkg)) {
+				MessageBoxA(NULL, "No main.lua found", "LimePlayer", MB_ICONERROR);
+				return 1;
+			}
+		} catch (const std::exception& e) {
+			MessageBoxA(NULL, e.what(), "LimePlayer", MB_ICONERROR);
+			return 1;
+		}
+	} else if (!embedded) {
+		MessageBoxA(NULL, "Embedded Lime package was not found or is invalid", "LimePlayer", MB_ICONERROR);
 		return 1;
 	}
 
@@ -97,6 +170,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 	argv.reserve(argc);
 
 	for (int i = 0; i < argc; ++i) {
+		if (dev && (i == 1 || i == 2)) continue;
 		int needed = WideCharToMultiByte(CP_UTF8, 0, argvW[i], -1, nullptr, 0, nullptr, nullptr);
 		if (needed <= 0) {
 			LocalFree(argvW);
@@ -126,7 +200,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 
 	LocalFree(argvW);
 
-	int result = Lime_Run(handle, argc, argv.data(), pkg.data(), pkg.size());
+	int result = Lime_Run(handle, (int)argv.size(), argv.data(), pkg.data(), pkg.size());
 
 	Lime_End(handle);
 
